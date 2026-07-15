@@ -34,6 +34,15 @@ point-load classes, mesh/boundary features, and von Mises stress targets. This
 repository adds an independently developed preprocessing, evaluation, and
 FFN/GNO/PINN comparison pipeline for the OrthoSense study.
 
+## Data availability
+
+The project-ready source and augmented data are archived together in the
+**OrthoSense SFEM Source and Augmented Dataset** on Zenodo:
+[doi:10.5281/zenodo.21372257](https://doi.org/10.5281/zenodo.21372257).
+The archive preserves `sfem_dataset/` and `sfem_dataset_augmented/` as separate
+trees and includes a SHA-256 manifest. The DOI is reserved and will resolve
+after the Zenodo record is published.
+
 ## Repository map
 
 - `src/`: active preprocessing, models, training, evaluation, and orchestration;
