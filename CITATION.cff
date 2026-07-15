@@ -9,6 +9,13 @@ authors:
 year: 2026
 license: MIT
 references:
+  - type: dataset
+    title: "OrthoSense SFEM Source and Augmented Dataset"
+    authors:
+      - family-names: Brandt
+        given-names: Tobias
+    doi: 10.5281/zenodo.21372257
+    year: 2026
   - type: article
     title: "Neural Network Surrogate Modeling for Stochastic FEM Using 3D Graph Representations: A Comparative Study"
     authors:
