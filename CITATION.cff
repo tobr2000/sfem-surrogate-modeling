@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the repository and the accompanying paper."
+title: "SFEM Surrogate Modeling"
+type: software
+authors:
+  - family-names: Brandt
+    given-names: Tobias
+    email: tobr2000@gmail.com
+year: 2026
+license: MIT
+references:
+  - type: article
+    title: "Neural Network Surrogate Modeling for Stochastic FEM Using 3D Graph Representations: A Comparative Study"
+    authors:
+      - family-names: Ezemba
+        given-names: Jessica
+      - family-names: McComb
+        given-names: Christopher
+      - family-names: Tucker
+        given-names: Conrad
+    doi: 10.1115/1.4069278
+    year: 2025

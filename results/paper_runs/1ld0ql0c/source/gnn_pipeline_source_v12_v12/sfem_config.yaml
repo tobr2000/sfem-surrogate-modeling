@@ -1,0 +1,172 @@
+# config.yaml
+# All parameters are controlled here.
+# No argparse is used anywhere in the pipeline.
+
+execution:
+  run_gnn: true
+  run_pinn: false
+
+runtime:
+  seed: 42
+  force_cpu: false
+  output_root: "./runs"
+  wall_clock_limit: "11:30:00"
+
+wandb:
+  enabled: true
+  project: "sfem_surrogates"
+  entity: null
+  group: "sfem_baseline"
+  mode: "online"         # online | offline | disabled
+  job_type: "train"
+  run_name_prefix: "sfem"
+  tags:
+    - "dataset:sfem_augmented"
+    - "targets:u_stress_vm"
+    - "split:60_20_20_holdout"
+  notes: "GNN and PINN benchmark pipeline on augmented SFEM data."
+
+data:
+  augmented_train_dir: "./sfem_dataset_augmented/train"
+  augmented_val_dir: "./sfem_dataset_augmented/val"
+
+  source_mode: "cached_pt"   # augmented_h5 | cached_pt
+  cache_root: "./sfem_cache"
+
+  batch_size: 4
+  num_workers: 0
+  pin_memory: false
+
+  gnn_batch_size: 16
+  pinn_batch_size: 2
+
+  gnn_num_workers: 4
+  pinn_num_workers: 2
+
+  gnn_pin_memory: true
+  pinn_pin_memory: true
+
+  persistent_workers: true
+  prefetch_factor: 2
+
+  verify_consistency: false
+  verify_all_files: false
+
+  split_seed: 42
+  train_ratio: 0.60
+  test_ratio: 0.20
+  val_ratio: 0.20
+  shuffle_train: true
+
+cache:
+  cache_root: "./sfem_cache"
+  overwrite_existing: false
+  verify_during_cache_build: false
+  progress_every: 250
+  build_gnn_cache: true
+  build_pinn_cache: true
+
+train:
+  max_epochs: 50
+  grad_clip_norm: 1.0
+  use_amp: false
+
+  heartbeat_minutes: 10
+  log_every_steps: 50
+  validate_every_epochs: 2
+  keep_best_state_in_memory: false
+
+  checkpoint_dir: "./checkpoints"
+
+  early_stopping_patience: 20
+  early_stopping_min_delta: 0.0
+
+  val_score_weights_u: 0.0
+  val_score_weights_stress: 0.0
+  val_score_weights_vm: 1.0
+
+eval:
+  huber_delta: 0.5
+  max_batches: null
+
+models:
+  gnn:
+    optimizer:
+      name: "adam"
+      lr: 0.001
+      weight_decay: 0.0
+      betas: [0.9, 0.999]
+
+    scheduler:
+      enabled: true
+      name: "reduce_on_plateau"
+      mode: "min"
+      factor: 0.5
+      patience: 10
+      min_lr: 1.0e-6
+
+    node_in_dim: 12
+    edge_in_dim: 11
+    hidden_dim: 128
+    num_blocks: 6
+    node_encoder_layers: 2
+    edge_encoder_layers: 2
+    block_mlp_layers: 2
+    decoder_layers: 2
+    dropout: 0.10
+    activation: "gelu"
+    norm_type: "layernorm"
+    aggr: "mean"
+
+    # loss weights
+    prediction_mode: "vm_only"
+    w_u: 0.0
+    w_sigma: 0.0
+    w_vm: 1.0
+    w_vm_sigma: 0.0
+    w_sym: 0.0
+
+  pinn:
+    optimizer:
+      name: "adam"
+      lr: 0.0005
+      weight_decay: 0.0
+      betas: [0.9, 0.999]
+
+    scheduler:
+      enabled: true
+      name: "reduce_on_plateau"
+      mode: "min"
+      factor: 0.5
+      patience: 10
+      min_lr: 1.0e-6
+
+    coord_dim: 3
+    node_aux_dim: 6
+    load_embed_dim: 16
+    hidden_dim: 128
+    trunk_layers: 6
+    trunk_hidden_layers: 2
+    head_layers: 2
+    dropout: 0.05
+    activation: "tanh"
+    norm_type: "layernorm"
+
+    youngs_modulus: 2.303e9
+    poissons_ratio: 0.4002
+
+    load_small: 20.0
+    load_medium: 200.0
+    load_large: 2000.0
+
+    # loss weights
+    w_u: 0.60
+    w_sigma: 0.10
+    w_vm: 0.10
+    w_const: 0.05
+    w_eq: 0.03
+    w_bc: 0.20
+    w_sym: 0.00
+    w_vm_sigma: 0.03
+    w_load_reg: 0.01
+    huber_delta: 0.5

@@ -1,0 +1,25 @@
+{
+  "description": "Curated manifest of the four upstream SFEM dataset objects used by this project.",
+  "files": [
+    {
+      "path": "Pytorch_Geometric_Files/processed/train_data.pt",
+      "sha256": "bce160a336a0ad60b7116a5bfcecc901184a8d0066d97944119f2f595e20b302",
+      "size": 10074233409
+    },
+    {
+      "path": "Pytorch_Geometric_Files/processed/val_data.pt",
+      "sha256": "55d2aeeb9c3f7fd24016a8fe6d24c057b04d5c225f628152555b1405172de78d",
+      "size": 1788466635
+    },
+    {
+      "path": "Pytorch_Geometric_Files/raw_train_data.tar.gz",
+      "sha256": "c9312828cf8daa723ab7564645d003927f01a54fa9a0b5a6631f89ecb461e0df",
+      "size": 3208130929
+    },
+    {
+      "path": "Pytorch_Geometric_Files/raw_val_data.tar.gz",
+      "sha256": "113b6094c9964b8a5e6fbefdbc45f20d668f79c6e308edc60a867d11d186dd0d",
+      "size": 569857731
+    }
+  ]
+}

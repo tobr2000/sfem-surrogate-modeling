@@ -1,0 +1,17 @@
+
+flowchart LR
+
+    DS["Data Sources"]
+
+    LAB@{ img: "https://your-hosted-assets/label-studio.png", label: "Label Studio", pos: "b", h: 70, constraint: "on" }
+    DVC@{ img: "https://your-hosted-assets/dvc.png", label: "DVC", pos: "b", h: 70, constraint: "on" }
+    GIT@{ img: "https://your-hosted-assets/github.png", label: "GitHub", pos: "b", h: 70, constraint: "on" }
+    TRAIN@{ img: "https://your-hosted-assets/pytorch.png", label: "PyTorch", pos: "b", h: 70, constraint: "on" }
+    EXP@{ img: "https://your-hosted-assets/mlflow.png", label: "MLflow", pos: "b", h: 70, constraint: "on" }
+    EXPORT@{ img: "https://your-hosted-assets/onnx.png", label: "ONNX", pos: "b", h: 70, constraint: "on" }
+    DEPLOY@{ img: "https://your-hosted-assets/docker.png", label: "Docker + FastAPI", pos: "b", h: 70, constraint: "on" }
+
+    DS --> LAB --> DVC --> TRAIN --> EXPORT --> DEPLOY
+    GIT --> TRAIN
+    TRAIN -. metrics / artifacts .-> EXP
+    DEPLOY -. feedback .-> LAB

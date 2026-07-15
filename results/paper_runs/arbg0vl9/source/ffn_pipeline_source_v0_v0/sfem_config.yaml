@@ -1,0 +1,408 @@
+# config.yaml
+# All parameters are controlled here.
+# No argparse is used anywhere in the pipeline.
+
+execution:
+  run_gnn: false
+  run_pinn: true
+  active_phase: phase_c   # null | phase_a | phase_b | phase_c
+
+runtime:
+  seed: 11
+  force_cpu: false
+  output_root: "./runs"
+  wall_clock_limit: "23:00:00"
+  paper_replication_mode: false
+
+wandb:
+  enabled: true
+  project: "sfem_surrogates"
+  entity: null
+  group: "sfem_replication"
+  pinn_group: "sfem_hybrid_pinn"
+  mode: "online"         # online | offline | disabled
+  job_type: "train"
+  run_name_prefix: "sfem"
+  tags:
+    - "dataset:sfem_cached_pt"
+    - "pipeline:cache_only"
+    - "split:train_val_report_holdout"
+  notes: "Shared GNN/PINN SFEM pipeline with upgraded always-physics hybrid PINN."
+
+data:
+  source_mode: "cached_pt"
+  cache_root: "./sfem_cache"
+
+  batch_size: 4
+  num_workers: 0
+  pin_memory: false
+
+  gnn_batch_size: 16
+  pinn_batch_size: 4
+
+  gnn_num_workers: 1
+  pinn_num_workers: 8
+
+  gnn_pin_memory: true
+  pinn_pin_memory: true
+
+  persistent_workers: true
+  prefetch_factor: 4
+
+  shuffle_train: true
+  packet_aware_shuffle_train: true
+  packet_cache_size: 16
+
+cache:
+  cache_root: "./sfem_cache"
+  overwrite_existing: false
+  verify_during_cache_build: true
+  progress_every: 250
+  build_gnn_cache: false
+  build_pinn_cache: false
+
+  packet_size: 250
+  num_workers: 24
+  use_local_scratch: true
+  scratch_root: null
+  cleanup_scratch: true
+
+train:
+  max_epochs: 100
+  grad_clip_norm: 0.5
+  use_amp: true
+
+  heartbeat_minutes: 20
+  log_every_steps: 1000
+  validate_every_epochs: 2
+  keep_best_state_in_memory: false
+
+  val_model_forward_kwargs:
+    compute_physics: false
+    physics_node_mask: null
+
+  checkpoint_dir: "./checkpoints"
+
+  early_stopping_patience: 25
+  early_stopping_min_delta: 0.0
+
+  val_score_weights_u: 0.0
+  val_score_weights_stress: 0.0
+  val_score_weights_vm: 1.0
+
+  # PINN-aware checkpoint selection
+  selection_weight_supervised: 1.0
+  selection_weight_physics: 0.0
+  selection_physics_metric_weights:
+    constitutive_consistency: 0.30
+    equilibrium_residual: 0.50
+    boundary_violation: 0.20
+
+eval:
+  huber_delta: 0.5
+  max_batches: 6
+
+  final_model_forward_kwargs:
+    compute_physics: true
+    physics_node_mask: null
+
+  final_eval_splits:
+    - "val"
+    - "report_holdout"
+
+  # paper/reporting emphasis for PINN
+  report_physics_metrics: true
+  physics_metric_weights:
+    constitutive_consistency: 1.0
+    equilibrium_residual: 1.0
+    boundary_violation: 1.0
+
+models:
+  gnn:
+    optimizer:
+      name: "adam"
+      lr: 0.001
+      weight_decay: 0.0
+      betas: [0.9, 0.999]
+
+    scheduler:
+      enabled: false
+      name: "reduce_on_plateau"
+      mode: "min"
+      factor: 0.5
+      patience: 10
+      min_lr: 1.0e-6
+
+    node_in_dim: 12
+    edge_in_dim: 11
+    hidden_dim: 128
+    num_blocks: 6
+    node_encoder_layers: 2
+    edge_encoder_layers: 2
+    block_mlp_layers: 2
+    decoder_layers: 2
+    dropout: 0.08
+    activation: "gelu"
+    norm_type: "layernorm"
+    aggr: "sum"
+
+    # loss weights
+    prediction_mode: "multi_head"  #multi_head | vm_only
+    w_u: 0.45
+    w_sigma: 0.25
+    w_vm: 0.20
+    w_vm_sigma: 0.10
+    w_sym: 0.0
+    w_vm_raw_aux: 0.0
+
+
+
+  pinn:
+    # experiment identity / ablation structure
+    pinn_mode: "staged_refinement"       # supported: strict_hybrid | staged_refinement
+    supervision_mode: "u_sigma_vm"       # supported: u_only | u_sigma | u_sigma_vm
+    material_mode: "learn_bounded"       # currently supported: fixed | learn_bounded
+    body_force_mode: "bounded_correction" # currently supported: off | bounded_correction
+    boundary_treatment_mode: "dirichlet_only" # supported: dirichlet_only | boundary_weighted_dirichlet
+
+    stage1_gnn:
+      enabled: true
+      trainable: false
+      checkpoint_path: "/cluster/home/brandtob/OrthoSense/runs/gnn__gnn__multi_head/checkpoints/gnn__gnn__multi_head_best.pt"
+      strict_checkpoint_load: true
+      auto_discover_latest: false
+      model_cfg:
+        prediction_mode: "multi_head"
+
+    optimizer:
+      name: "adam"
+      lr: 0.0003
+      weight_decay: 0.0
+      betas: [ 0.9, 0.999 ]
+
+    scheduler:
+      enabled: false
+      name: "reduce_on_plateau"
+      mode: "min"
+      factor: 0.5
+      patience: 10
+      min_lr: 1.0e-6
+
+    coord_dim: 3
+    node_aux_dim: 6
+    load_embed_dim: 16
+    graph_node_in_dim: 92
+    graph_edge_in_dim: 11
+    graph_hidden_dim: 128
+    graph_num_blocks: 5
+    graph_node_encoder_layers: 2
+    graph_edge_encoder_layers: 2
+    graph_block_mlp_layers: 2
+    graph_context_dim: 64
+    stage1_node_feature_dim: 64
+    graph_aggr: "sum"
+    hidden_dim: 160
+    trunk_layers: 6
+    trunk_hidden_layers: 3
+    head_layers: 2
+    dropout: 0.00
+    activation: "tanh"
+    norm_type: "layernorm"
+
+    # material handling
+    learn_material: true
+    youngs_modulus: 2.303e9
+    poissons_ratio: 0.4002
+    youngs_modulus_min: 1.0e8
+    youngs_modulus_max: 1.0e10
+    poissons_ratio_min: 0.20
+    poissons_ratio_max: 0.49
+
+    # nominal load magnitudes by class
+    load_small: 20.0
+    load_medium: 200.0
+    load_large: 2000.0
+
+    # bounded latent body-force correction
+    body_force_limit: 1.0e-2
+
+    stage1_fuse_latent: true
+    stage1_fuse_u: false
+    stage1_fuse_sigma: false
+    stage1_fuse_vm: false
+    stage1_residual_u: true
+    learn_refinement_scale: true
+    refinement_scale_init: 1.35
+    use_vm_norm_residual_head: true
+    vm_norm_residual_limit: 3.0
+
+    # supervision / physics loss weights
+    w_u: 0.08
+    w_sigma: 0.04
+    w_vm: 0.01
+    w_vm_norm: 0.42
+    w_const: 0.0
+    w_eq: 0.1
+    w_bc: 0.05
+    w_sym: 0.0
+    w_vm_sigma: 0.0
+    w_load_reg: 0.01
+
+    # optional scaling
+    target_scale_u: 1.0e-8
+    target_scale_sigma: 100.0
+    target_scale_vm: 100.0
+    target_scale_const: 1.0
+    target_scale_eq: 1.0
+
+    supervised_only_warmup_epochs: 40
+    physics_ramp_epochs: 80
+
+    use_pos_m33_for_derivatives: true
+
+  phase_a:
+    variant: "u_specialist"
+    active_targets: ["u"]
+    val_score_weights_by_target:
+      u: 1.0
+    optimizer:
+      name: "adam"
+      lr: 0.0003
+      weight_decay: 0.0
+      betas: [0.9, 0.999]
+    scheduler:
+      enabled: false
+    w_u: 1.0
+    w_eq: 0.12
+    w_bc: 0.05
+    w_load_reg: 0.01
+    target_scale_u: 1.0e-8
+    target_scale_eq: 1.0
+    graph_num_blocks: 5
+    graph_context_dim: 64
+    hidden_dim: 160
+    trunk_layers: 4
+    head_layers: 2
+    activation: "tanh"
+    norm_type: "layernorm"
+
+  phase_b:
+    variant: "vm_specialist"
+    active_targets: ["stress_tensor", "von_mises"]
+    val_score_weights_by_target:
+      stress_tensor: 0.2
+      von_mises: 0.8
+    optimizer:
+      name: "adam"
+      lr: 0.0003
+      weight_decay: 0.0
+      betas: [0.9, 0.999]
+    scheduler:
+      enabled: false
+    predict_stress: true
+    use_phase_a_latent: true
+    w_sigma: 0.08
+    w_vm_norm: 0.40
+    w_vm: 0.0
+    w_sym: 0.0
+    target_scale_sigma: 100.0
+    target_scale_vm: 100.0
+    graph_num_blocks: 5
+    graph_context_dim: 64
+    hidden_dim: 160
+    trunk_layers: 4
+    head_layers: 2
+    activation: "tanh"
+    norm_type: "layernorm"
+    upstream:
+      phase_a:
+        enabled: true
+        checkpoint_path: null
+        load_mode: "best"   # best | last
+        auto_discover_latest: true
+        strict_checkpoint_load: true
+
+  phase_c:
+    variant: "consistency_refiner"
+    active_targets: ["von_mises"]
+    val_score_weights_by_target:
+      von_mises: 1.0
+    optimizer:
+      name: "adam"
+      lr: 0.0003
+      weight_decay: 0.0
+      betas: [0.9, 0.999]
+    scheduler:
+      enabled: false
+    use_phase_a_latent: true
+    use_phase_b_latent: true
+    use_constitutive_stress_input: true
+    use_constitutive_vm_input: true
+    phase_c_refine_stress: false
+    vm_norm_residual_limit: 3.0
+    w_sigma: 0.0
+    w_vm_norm: 0.60
+    w_vm: 0.0
+    w_const: 0.03
+    w_vm_stress_consistency: 0.08
+    w_vm_residual_reg: 0.01
+    w_sigma_residual_reg: 0.0
+    w_sym: 0.0
+    target_scale_sigma: 100.0
+    target_scale_vm: 100.0
+    target_scale_const: 100.0
+    graph_num_blocks: 5
+    graph_context_dim: 64
+    hidden_dim: 160
+    trunk_layers: 4
+    head_layers: 2
+    activation: "tanh"
+    norm_type: "layernorm"
+    upstream:
+      phase_a:
+        enabled: true
+        checkpoint_path: null
+        load_mode: "best"
+        auto_discover_latest: true
+        strict_checkpoint_load: true
+      phase_b:
+        enabled: true
+        checkpoint_path: null
+        load_mode: "best"
+        auto_discover_latest: true
+        strict_checkpoint_load: true
+    derivative_scale_mode: "sample_extent_chain_rule"
+    detach_graph_context_for_physics: false
+
+    # normalized-von-Mises supervision
+    vm_norm_supervision:
+      enabled: true
+      use_cached_batch_stats: true
+      include_in_eval_logging: true
+      prefer_for_vm_only_checkpoint_score: true
+
+    # equilibrium scheduling during training
+    equilibrium_training:
+      enabled: true
+      compute_every_n_steps: 4
+      warmup_epochs_full_equilibrium: 0
+      always_full_equilibrium_in_validation: false
+
+    # equilibrium node subsampling
+    equilibrium_node_subsampling:
+      enabled: true
+      fraction: 0.3
+      max_nodes: null
+      always_include_boundary_or_fixed: true
+      random_per_step: true
+
+    # boundary-aware weighting
+    boundary_weight_eq: 2.0
+
+    # supervised-loss Huber
+    huber_delta: 1.0
+
+    # dedicated equilibrium Huber
+    equilibrium_huber:
+      enabled: true
+      delta: 1.0

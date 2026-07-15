@@ -1,0 +1,4 @@
+run_id,method,name,state,selection_metric,selection_mode,step,epoch,runtime_seconds,selection_value,history_rows_scanned
+arbg0vl9,ffn,sfem_ffn__ffn_vm_norm_20260428_163839,finished,val/pooled/von_mises_norm/nrmse,min,130790,58,12125.695989266,0.048140887171030045,326
+1ld0ql0c,gno,sfem_gnn_20260323_200024,finished,val/pooled/von_mises_norm/nrmse,min,71576,46,27160.977626853,0.048531483858823776,1608
+6e5ft6k5,pinn,sfem_phase_c__consistency_refiner_20260414_015045,finished,val/pooled/von_mises_norm/nrmse,min,514866,58,78188.958342095,0.08539389818906784,653

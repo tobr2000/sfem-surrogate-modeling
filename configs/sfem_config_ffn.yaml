@@ -1,0 +1,54 @@
+# FFN-only overlay. The runner loads sfem_config.yaml first, then applies this.
+
+wandb:
+  ffn_group: "sfem_ffn_baseline"
+
+runtime:
+  wall_clock_limit: "23:30:00"
+
+data:
+  ffn_batch_size: 16
+  ffn_num_workers: 8
+  ffn_pin_memory: true
+
+train:
+  max_epochs: 5000
+  early_stopping_patience: null
+  val_score_weights_by_target:
+    von_mises: 1.0
+
+models:
+  ffn:
+    variant: "ffn_vm_norm"
+    active_targets: ["von_mises"]
+    prediction_mode: "vm_only"
+
+    optimizer:
+      name: "adam"
+      lr: 0.001
+      weight_decay: 0.0
+      betas: [0.9, 0.999]
+
+    scheduler:
+      enabled: false
+
+    hidden_dim: 256
+    num_layers: 5
+    dropout: 0.05
+    activation: "gelu"
+    norm_type: "layernorm"
+    huber_delta: 1.0
+
+    include_pos: true
+    include_pos_m33: true
+    include_x: true
+    include_boundary_features: true
+    include_load_onehot: true
+    include_log_load_magnitude: true
+
+    load_small: 20.0
+    load_medium: 200.0
+    load_large: 2000.0
+
+    val_score_weights_by_target:
+      von_mises: 1.0
