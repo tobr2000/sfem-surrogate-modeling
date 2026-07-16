@@ -8,6 +8,23 @@ engineering-ML case study.
 This is one half of the OrthoSense paper companion. The linked FEBio study is
 available in [`tobr2000/febio-foot-surrogate-pipeline`](https://github.com/tobr2000/febio-foot-surrogate-pipeline).
 
+## At a glance
+
+| | |
+|---|---|
+| **Problem** | Predict nodal stress fields on variable-size stochastic 3D finite-element meshes. |
+| **My contribution** | Developed the preprocessing, cache construction, model implementations, training orchestration, evaluation, and reproducible run-selection workflow. |
+| **Methods** | Feed-forward baselines, graph neural operators, physics-informed models, mechanics-aware features, and regression checks. |
+| **Data** | An independently prepared and augmented version of the public CMU SFEM dataset, with source attribution and separate data licensing. |
+| **Evidence** | Exported run histories, selected checkpoints, regression baselines, architecture figures, and a versioned dataset manifest. |
+
+For raw von Mises stress, the selected GNO validation NRMSE was `0.00247`,
+compared with `0.08746` for the FFN and `0.03268` for the PINN. For normalized
+stress, the selected FFN and GNO results were close (`0.04814` and `0.04853`),
+while the selected PINN result was `0.08539`. These figures are experiment
+selection values rather than claims of general solver accuracy; the complete
+records are stored in [`results/tables/`](results/tables/).
+
 ![Representative SFEM meshes](results/figures/fig00a_sfem_meshes.png)
 
 ## What this project demonstrates
@@ -33,6 +50,15 @@ The source work provides random 3D geometries, FEniCSx simulations, stochastic
 point-load classes, mesh/boundary features, and von Mises stress targets. This
 repository adds an independently developed preprocessing, evaluation, and
 FFN/GNO/PINN comparison pipeline for the OrthoSense study.
+
+## What I implemented
+
+- conversion and validation of the upstream mesh data into model-ready caches;
+- mechanics-aware node, geometry, load, and boundary features;
+- FFN, GNO, hybrid PINN, and phased specialist/refiner training paths;
+- consistent raw- and normalized-stress evaluation;
+- linear regression and mean baselines for sanity checking;
+- exported W&B evidence bundles and auditable checkpoint selection.
 
 ## Data availability
 
